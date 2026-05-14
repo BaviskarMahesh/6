@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChatBot Marina</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, sans-serif;
+}
+
+body{
+    background:#e9eef5;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+}
+
+.chat-container{
+    width:420px;
+    height:650px;
+    background:white;
+    border-radius:15px;
+    overflow:hidden;
+    box-shadow:0 0 15px rgba(0,0,0,0.2);
+    display:flex;
+    flex-direction:column;
+}
+
+.chat-header{
+    background:#0077b6;
+    color:white;
+    padding:18px;
+    text-align:center;
+    font-size:24px;
+    font-weight:bold;
+}
+
+.chat-box{
+    flex:1;
+    padding:15px;
+    overflow-y:auto;
+    background:#f4f7fb;
+}
+
+.message{
+    margin-bottom:15px;
+    padding:12px 15px;
+    border-radius:12px;
+    max-width:80%;
+    line-height:1.5;
+    white-space:pre-line;
+}
+
+.user{
+    background:#0077b6;
+    color:white;
+    margin-left:auto;
+}
+
+.bot{
+    background:#dfe9f3;
+    color:black;
+    margin-right:auto;
+}
+
+.chat-input{
+    display:flex;
+    padding:12px;
+    background:white;
+    border-top:1px solid #ccc;
+}
+
+.chat-input input{
+    flex:1;
+    padding:10px;
+    border:1px solid #ccc;
+    border-radius:8px;
+    outline:none;
+    font-size:16px;
+}
+
+.chat-input button{
+    margin-left:10px;
+    padding:10px 16px;
+    border:none;
+    background:#0077b6;
+    color:white;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:16px;
+}
+
+.chat-input button:hover{
+    background:#023e8a;
+}
+
+/* Suggestions */
+
+.suggestions{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-top:10px;
+    margin-bottom:15px;
+}
+
+.suggestions button{
+    border:none;
+    background:#caf0f8;
+    padding:8px 14px;
+    border-radius:20px;
+    cursor:pointer;
+    font-size:14px;
+    transition:0.3s;
+}
+
+.suggestions button:hover{
+    background:#90e0ef;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="chat-container">
+
+    <div class="chat-header">
+        🚤 ChatBot Marina
+    </div>
+
+    <div class="chat-box" id="chatBox">
+
+        <div class="message bot">
+            Hello! Welcome to ChatBot Marina 🚤
+            <br><br>
+            You can ask me about:
+        </div>
+
+        <div class="suggestions">
+
+            <button onclick="fillInput('boat rental')">
+                Boat Rental
+            </button>
+
+            <button onclick="fillInput('guided tour')">
+                Guided Tours
+            </button>
+
+            <button onclick="fillInput('booking')">
+                Booking
+            </button>
+
+            <button onclick="fillInput('safety')">
+                Safety
+            </button>
+
+            <button onclick="fillInput('working hours')">
+                Working Hours
+            </button>
+
+            <button onclick="fillInput('payment')">
+                Payment
+            </button>
+
+            <button onclick="fillInput('location')">
+                Location
+            </button>
+
+            <button onclick="fillInput('contact')">
+                Contact
+            </button>
+
+        </div>
+
+    </div>
+
+    <div class="chat-input">
+
+        <input type="text"
+               id="userInput"
+               placeholder="Type your message...">
+
+        <button onclick="sendMessage()">
+            Send
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+const qaPairs = [
+
+    {
+        keywords:["hello","hi","hey","good morning","good evening"],
+        answer:"Hello! Welcome to ChatBot Marina! How can I help you today?"
+    },
+
+    {
+        keywords:["location","address","where are you"],
+        answer:"We are located at Marina Bay, Dock 7, Kolhapur Waterfront."
+    },
+
+    {
+        keywords:["contact","phone","email","call"],
+        answer:"Phone: +91-9876543210\nEmail: hello@chatbotmarina.com"
+    },
+
+    {
+        keywords:["boat rental","rent","boat"],
+        answer:"Boat Rental Prices:\n\nRowboat: ₹300/hr\nMotor Boat: ₹800/hr\nSailboat: ₹1500/hr"
+    },
+
+    {
+        keywords:["timing","open","working hours"],
+        answer:"We are open daily from 7 AM to 7 PM."
+    },
+
+    {
+        keywords:["booking","reservation","book"],
+        answer:"You can book by calling +91-9876543210 or visiting our marina office."
+    },
+
+    {
+        keywords:["safety","life jacket","safe"],
+        answer:"All boats include life jackets and mandatory safety instructions."
+    },
+
+    {
+        keywords:["tour","guided tour","cruise"],
+        answer:"Available Tours:\n\nSunset Cruise: ₹800/person\nIsland Tour: ₹3500/person"
+    },
+
+    {
+        keywords:["payment","upi","card","cash"],
+        answer:"We accept UPI, Debit/Credit Cards, Net Banking, and Cash."
+    },
+
+    {
+        keywords:["thank","thanks"],
+        answer:"You're welcome! 😊"
+    },
+
+    {
+        keywords:["bye","goodbye"],
+        answer:"Goodbye! Hope to see you soon at ChatBot Marina 🚤"
+    }
+
+];
+
+function getBotReply(message){
+
+    let msg = message.toLowerCase();
+
+    let bestReply = null;
+    let bestScore = 0;
+
+    for(let qa of qaPairs){
+
+        let score = 0;
+
+        for(let keyword of qa.keywords){
+
+            if(msg.includes(keyword)){
+                score += keyword.length;
+            }
+        }
+
+        if(score > bestScore){
+            bestScore = score;
+            bestReply = qa.answer;
+        }
+    }
+
+    if(bestReply){
+        return bestReply;
+    }
+
+    return "Sorry, I didn't understand that.\n\nTry asking about:\n- Boat Rental\n- Tours\n- Booking\n- Safety\n- Payment\n- Contact";
+}
+
+function addMessage(message, sender){
+
+    let chatBox = document.getElementById("chatBox");
+
+    let div = document.createElement("div");
+
+    div.classList.add("message");
+    div.classList.add(sender);
+
+    div.innerText = message;
+
+    chatBox.appendChild(div);
+
+    chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function sendMessage(){
+
+    let input = document.getElementById("userInput");
+
+    let message = input.value.trim();
+
+    if(message === ""){
+        return;
+    }
+
+    addMessage(message, "user");
+
+    let reply = getBotReply(message);
+
+    setTimeout(() => {
+        addMessage(reply, "bot");
+    }, 500);
+
+    input.value = "";
+}
+
+function fillInput(text){
+
+    document.getElementById("userInput").value = text;
+
+    sendMessage();
+}
+
+document.getElementById("userInput")
+.addEventListener("keypress", function(event){
+
+    if(event.key === "Enter"){
+        sendMessage();
+    }
+});
+
+</script>
+
+</body>
+</html>
